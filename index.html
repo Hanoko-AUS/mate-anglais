@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#b23a1e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mate">
+<title>Mate, coach d&#39;anglais</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly coach, direct, few words, French interface and English practice
+   IDEA: a pocket walkie-talkie for the outback: talk, get corrected, keep the good words
+   PICTURE: the live conversation itself, large readable bubbles, corrections pinned under your lines
+   COLOUR and TYPE: red-earth header field, white ground, deep teal for Morgan, sun yellow accent; Archivo 800 + Inter
+   LAYOUT: app shell: header band with tabs, one full-height working view, composer pinned at the bottom */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#15110f);--ink:light-dark(#1d1916,#f4eee8);--mut:light-dark(#6d635b,#ab9f95);
+--red:light-dark(#b23a1e,#8c2d17);--me:light-dark(#0e6a75,#1d5f68);--teal:light-dark(#0e6a75,#6cc6cf);
+--sun:#f4c21b;--card:light-dark(#f6f1ec,#221c19);--line:light-dark(#e6ded6,#3a312b);--bad:light-dark(#a4271a,#f08c79)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);height:100dvh}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;margin:0;text-wrap:balance}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.top{background:var(--red);color:#fff;padding:14px max(4vw,16px) 0;padding-top:calc(14px + env(safe-area-inset-top))}
+.hrow{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;max-width:900px;margin:0 auto}
+.top h1{font-size:34px;font-weight:800;letter-spacing:-.5px}
+.top p{margin:2px 0 0;opacity:.85;font-size:14px}
+.badge{text-align:right;line-height:1.1}.badge b{font:800 28px Archivo,sans-serif;color:var(--sun)}.badge span{display:block;font-size:12px;opacity:.85}
+.tabs{display:flex;gap:4px;max-width:900px;margin:12px auto 0;overflow-x:auto}
+.tabs a{flex:1;text-align:center;color:#fff;text-decoration:none;font-weight:600;padding:11px 8px;border-radius:12px 12px 0 0;min-height:44px;opacity:.8;white-space:nowrap}
+.tabs a.on{background:var(--bg);color:var(--ink);opacity:1}
+main{position:relative;overflow:hidden}
+.view{display:none;height:100%;overflow-y:auto}
+.view.on{display:block}
+.chat.on{display:flex;flex-direction:column}
+.wrap{max-width:900px;margin:0 auto;padding:20px max(4vw,16px) 32px}
+.sub{color:var(--mut);margin:6px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.sc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:left;min-height:76px}
+.sc b{display:block;font-size:16px}.sc span{color:var(--mut);font-size:13px}
+.sc:hover{border-color:var(--teal)}
+.note{background:light-dark(#fff6d6,#3a3112);border-radius:12px;padding:12px 14px;margin:0 0 16px;font-size:14px}
+.ctop{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px max(4vw,16px);border-bottom:1px solid var(--line)}
+.ctop>div:first-child{flex:1}.ctop b{display:block}.ctop small{color:var(--mut)}
+.tbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.tbtns .ghost{padding:8px 12px;font-size:14px}
+.callb[aria-pressed=true]{background:var(--red);color:#fff;border-color:var(--red)}
+.callhid{display:flex;align-items:center;gap:8px;font-style:italic;color:var(--mut)}
+@media(max-width:600px){.ctop{flex-wrap:wrap}.tbtns{width:100%;justify-content:flex-start}}
+.log{flex:1;overflow-y:auto;padding:16px max(4vw,16px) 8px}
+.log>*{max-width:760px;margin-left:auto;margin-right:auto}
+.msg{display:flex;flex-direction:column;margin-bottom:14px}
+.bub{padding:11px 14px;border-radius:18px;max-width:88%;font-size:17px}
+.bub p{margin:0}.bub .fr{margin-top:6px;font-size:14px;opacity:.8;font-style:italic}
+.bot .bub{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:6px;align-self:flex-start}
+.me{align-items:flex-end}.me .bub{background:var(--me);color:#fff;border-bottom-right-radius:6px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.me .acts{justify-content:flex-end}
+.mini{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:6px 12px;font-size:13px;min-height:36px;display:inline-flex;align-items:center;gap:6px}
+.mini svg{width:16px;height:16px}
+.chip{border:1px dashed var(--teal);background:transparent;color:var(--teal);border-radius:999px;padding:6px 12px;font-size:13px;min-height:36px;text-align:left}
+.chip.ok{border-style:solid;background:var(--teal);color:var(--bg)}
+.cor{margin-top:6px;max-width:88%;background:light-dark(#fff6d6,#3a3112);border-left:4px solid var(--sun);border-radius:10px;padding:9px 12px;font-size:15px}
+.cor span{font-size:12px;font-weight:600;color:var(--mut)}.cor p{margin:2px 0}.cor small{display:block;color:var(--mut);font-size:13px}
+.dots{display:inline-flex;gap:5px;padding:16px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--mut);animation:b 1s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes b{50%{opacity:.25;transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none}}
+.err{color:var(--bad);font-size:14px}
+.comp{border-top:1px solid var(--line);padding:8px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+.comp>*{max-width:760px;margin-left:auto;margin-right:auto}
+.ideas{display:flex;gap:6px;flex-wrap:wrap}.ideas:not(:empty){margin-bottom:8px}
+.row{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:22px;padding:11px 16px;font-size:16px;background:var(--card);max-height:140px;min-height:46px;line-height:1.4}
+.ib{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;font-size:13px;font-weight:600}
+.ib svg{width:22px;height:22px}
+.mic.rec{background:var(--bad);color:#fff;border-color:var(--bad)}
+.send{background:var(--teal);color:var(--bg);border:0}
+.send:disabled,.ib:disabled{opacity:.45}
+.pbtn{background:var(--teal);color:var(--bg);border:0;border-radius:12px;padding:12px 18px;font-weight:600;min-height:44px}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:500}
+.report{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.report h3{font-size:22px;margin-bottom:6px}.report h4{margin:14px 0 4px;font-size:14px;color:var(--mut)}
+.report ul{margin:0;padding-left:20px}.qa{margin:8px 0;padding:10px 12px;background:var(--bg);border-radius:10px}
+.qa b{display:block;font-size:14px}.qa p{margin:4px 0 0}
+.stars{color:var(--sun);font-size:22px;letter-spacing:2px}
+/* vocab */
+.rev{background:var(--red);color:#fff;border-radius:20px;padding:22px;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;gap:14px}
+.rev small{opacity:.85}.rev .q{font:800 clamp(26px,6vw,38px)/1.1 Archivo,sans-serif}.rev .a{font-size:22px;font-weight:600;color:var(--sun)}
+.rev .btns{display:flex;gap:8px;flex-wrap:wrap}
+.rev button{border:0;border-radius:12px;padding:12px 18px;min-height:46px;font-weight:600;background:#fff;color:#2a1a14}
+.rev button.no{background:rgba(255,255,255,.18);color:#fff}
+.rev button.sayb{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.5)}
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin:20px 0 8px}
+.add input,.search{border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px;background:var(--card);min-height:46px;width:100%}
+@media(max-width:600px){.add{grid-template-columns:1fr}}
+.list{list-style:none;margin:12px 0 0;padding:0}
+.list li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list li>div{flex:1}.list b{display:block}.list span{color:var(--mut);font-size:14px}
+.list small.ex{display:block;color:var(--mut);font-style:italic;font-size:13px;margin-top:2px}
+.icon.add{color:var(--teal);font-size:22px;font-weight:600}.icon.done{color:var(--mut);font-size:16px}
+.lvl{display:flex;gap:3px}.lvl i{width:7px;height:7px;border-radius:50%;background:var(--line)}.lvl i.f{background:var(--teal)}
+.icon{width:40px;height:40px;border:0;background:transparent;border-radius:50%;display:grid;place-items:center;color:var(--mut)}
+.icon svg{width:18px;height:18px}.icon.warn{color:var(--bad);width:auto;padding:0 8px;font-size:13px;font-weight:600}
+.h2row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:26px}
+.h2row h2{font-size:22px}
+/* progrès */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:10px}
+.kpi{background:var(--card);border-radius:16px;padding:16px}.kpi b{font:800 clamp(30px,7vw,44px)/1 Archivo,sans-serif;display:block}.kpi span{color:var(--mut);font-size:14px}
+.goal{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:10px}.goal i{display:block;height:100%;background:var(--sun)}
+.bars{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:140px;margin-top:12px;border-bottom:1px solid var(--line)}
+.bars div{background:var(--teal);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars div.t{background:var(--sun)}
+.blab{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px}
+.set{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set input[type=checkbox]{width:24px;height:24px}.set input[type=range]{width:160px}
+.empty{color:var(--mut);padding:14px 0}
+.keyrow{display:flex;gap:8px;margin-top:8px}.keyrow input{flex:1}
+.set select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font:inherit;color:inherit;max-width:60%}
+.note a{color:inherit;font-weight:600}
+/* téléphone : en-tête compact, et minimal pendant une conversation */
+@media(max-width:700px){
+.top{padding-top:calc(8px + env(safe-area-inset-top))}.top h1{font-size:22px}.top p{display:none}
+.badge{display:flex;align-items:baseline;gap:5px}.badge b{font-size:20px}.badge span{font-size:12px}
+.tabs{margin-top:6px}.tabs a{padding:7px 6px;min-height:38px;font-size:15px;border-radius:10px 10px 0 0}
+body.inchat .hrow{display:none}body.inchat .top{padding-top:calc(6px + env(safe-area-inset-top))}body.inchat .tabs{margin-top:0}
+.ctop{flex-wrap:nowrap;padding:6px 12px;gap:8px}
+.ctop>div:first-child{display:flex;align-items:baseline;gap:6px;overflow:hidden}
+.ctop b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctop small{white-space:nowrap;flex:none;font-size:12px}#v-parler .ctop small{display:none}
+.tbtns{width:auto;flex-wrap:nowrap;flex:none}.tbtns .ghost{padding:6px 10px;min-height:36px;font-size:13px}
+.lg{display:none}.log{padding-top:10px}
+}
+body.kbd.inchat .top{display:none}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="hrow">
+    <div><h1>Mate</h1><p>Ton coach d'anglais pour l'Australie</p></div>
+    <div class="badge"><b id="hStreak">0</b><span>jour(s) de suite</span></div>
+  </div>
+  <nav class="tabs" aria-label="Sections">
+    <a href="#parler" data-v="parler">Parler</a><a href="#entretien" data-v="entretien">Entretien</a><a href="#vocab" data-v="vocab">Vocab</a><a href="#progres" data-v="progres">Progrès</a>
+  </nav>
+</header>
+<main>
+  <section class="view chat" id="v-parler"></section>
+  <section class="view chat" id="v-entretien"></section>
+  <section class="view" id="v-vocab"><div class="wrap">
+    <div class="rev" id="rev"></div>
+    <form class="add" id="addF">
+      <input id="aEn" placeholder="Mot ou phrase en anglais" autocomplete="off">
+      <input id="aFr" placeholder="Traduction (vide : Claude la trouve)" autocomplete="off">
+      <button class="pbtn" id="aBtn">Ajouter</button>
+    </form>
+    <p class="err" id="aMsg" hidden></p>
+    <div class="h2row"><h2 id="bCount">Banque australienne</h2><button class="ghost" id="bAll" hidden></button></div>
+    <p class="sub" id="bNote">L'argot et les expressions d'Australie, triés par thème. Touche + pour ajouter un mot à tes cartes.</p>
+    <div class="acts" id="bCats"></div>
+    <input class="search" id="bSearch" placeholder="Chercher dans la banque" style="margin-top:10px">
+    <ul class="list" id="bList"></ul>
+    <div class="h2row"><h2 id="dCount">Ton paquet</h2></div>
+    <div class="acts" id="packs" style="margin-top:10px"></div>
+    <input class="search" id="vSearch" placeholder="Chercher un mot" style="margin-top:12px">
+    <ul class="list" id="vList"></ul>
+  </div></section>
+  <section class="view" id="v-progres"><div class="wrap">
+    <div class="kpis">
+      <div class="kpi"><b id="kMin">0</b><span>minutes aujourd'hui, objectif 20</span><div class="goal"><i id="kGoal" style="width:0"></i></div></div>
+      <div class="kpi"><b id="kStreak">0</b><span>jour(s) de suite</span></div>
+      <div class="kpi"><b id="kWords">0</b><span>mots dans ton paquet, <span id="kKnown">0</span> bien acquis</span></div>
+    </div>
+    <div class="h2row"><h2>Minutes sur 14 jours</h2></div>
+    <div class="bars" id="bars"></div><div class="blab" id="blab"></div>
+    <div class="h2row"><h2>Tes entretiens</h2></div>
+    <ul class="list" id="ivList"></ul>
+    <div class="h2row"><h2>Réglages</h2></div>
+    <label class="set"><span>Lire les réponses à voix haute</span><input type="checkbox" id="sAuto"></label>
+    <label class="set"><span>Vitesse de la voix : <b id="sRateV">0,85</b></span><input type="range" id="sRate" min="0.7" max="1.2" step="0.05"></label>
+    <p class="sub" id="sync">Tes mots et tes progrès sont gardés sur cet appareil. Pour les copier sur un autre, utilise Exporter puis Importer.</p>
+    <div class="h2row"><h2>Clé API Claude</h2></div>
+    <p class="sub">C'est elle qui fait parler Mate. Elle reste sur cet appareil et n'est envoyée qu'à Anthropic. Crée-la sur console.anthropic.com, rubrique API Keys.</p>
+    <form class="keyrow" id="keyF"><input class="search" id="sKey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"><button class="pbtn" id="sKeyB">Enregistrer</button></form>
+    <p class="err" id="sKeyMsg" hidden></p>
+    <label class="set"><span>Modèle d'IA</span><select id="sModel"><option value="claude-opus-5-5">Opus 5.5 · le meilleur</option><option value="claude-sonnet-5-5">Sonnet 5.5 · 2 fois moins cher</option><option value="claude-haiku-5-5">Haiku 5.5 · 40 fois moins cher</option></select></label>
+    <div class="h2row"><h2>Sauvegarde</h2></div>
+    <div class="acts"><button class="ghost" id="sExp">Exporter mes données</button><button class="ghost" id="sImp">Importer un fichier</button><input type="file" id="sFile" accept=".json,application/json" hidden></div>
+  </div></section>
+</main>
+<script src="shim.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>fmt(new Date());
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return fmt(new Date(y,m-1,d+n))};
+const LS={get(k,f){try{const v=JSON.parse(localStorage.getItem('mate.'+k));return v==null?f:v}catch(e){return f}},set(k,v){try{localStorage.setItem('mate.'+k,JSON.stringify(v))}catch(e){}}};
+const IC={spk:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>',
+mic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+del:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'};
+
+/* ---------- données ---------- */
+let cards=LS.get('cards',[]);
+let stats=LS.get('stats',{days:{},interviews:[]});
+const set=Object.assign({auto:true,rate:0.85},LS.get('set',{}));
+let db=null,uid=null,sample=null,tts=null,dict=null,listening=false,curTa=null,lastAct=0,statT=0,dictBase=null,dictOff=false;
+const day=()=>{const k=today();return stats.days[k]||(stats.days[k]={sec:0,msgs:0,cards:0})};
+function act(kind){const t=Date.now();const d=day();d.sec+=lastAct&&t-lastAct<120000?Math.round((t-lastAct)/1000):20;lastAct=t;if(kind)d[kind]=(d[kind]||0)+1;saveStats()}
+function saveStats(){LS.set('stats',stats);renderHead();clearTimeout(statT);statT=setTimeout(()=>{if(db)statsDoc().set(stats).catch(()=>{})},1500)}
+const cardsCol=()=>db.collection('data/users/'+uid+'/lists/cards');
+const statsDoc=()=>db.collection('data/users/'+uid).doc('stats');
+function saveCard(c){LS.set('cards',cards);if(db)cardsCol().doc(c.id).set(c).catch(()=>{})}
+function mergeStats(a,b){const o={days:{},interviews:[]};for(const s of [a,b])for(const k in (s.days||{})){const x=o.days[k]||(o.days[k]={sec:0,msgs:0,cards:0});const y=s.days[k];x.sec=Math.max(x.sec,y.sec||0);x.msgs=Math.max(x.msgs,y.msgs||0);x.cards=Math.max(x.cards,y.cards||0)}
+  const seen={};for(const i of [...(a.interviews||[]),...(b.interviews||[])])if(!seen[i.id]){seen[i.id]=1;o.interviews.push(i)}o.interviews.sort((p,q)=>q.id-p.id);o.interviews=o.interviews.slice(0,30);return o}
+const timeout=(p,ms)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+async function loadDb(){
+  try{
+    const qs=await timeout(cardsCol().get(),10000);
+    const fromCache=qs.metadata&&qs.metadata.fromCache;
+    if(qs.docs.length){const local=cards;cards=qs.docs.map(s=>Object.assign({},s.data()));for(const c of local)if(!cards.some(x=>x.id===c.id)){cards.push(c);cardsCol().doc(c.id).set(c).catch(()=>{})}}
+    else if(!fromCache)for(const c of cards)cardsCol().doc(c.id).set(c).catch(()=>{});
+    LS.set('cards',cards);
+    const ss=await timeout(statsDoc().get(),10000);
+    if(ss.exists)stats=mergeStats(stats,ss.data());
+    if(ss.exists||!(ss.metadata&&ss.metadata.fromCache))saveStats();
+    $('#sync').textContent='Tes mots et tes progrès sont sauvegardés dans ton compte : tu les retrouves sur le téléphone et sur l\'ordi.';
+  }catch(e){$('#sync').textContent='Sauvegarde en ligne indisponible pour l\'instant : tes données restent dans ce navigateur.'}
+  renderVocab();renderProg();
+}
+
+/* ---------- capacités ---------- */
+function use(n){return new Promise(res=>{let k=0;const go=()=>{if(window.claude&&window.claude.use)window.claude.use(n).then(res,()=>res(null));else if(k++<40)setTimeout(go,150);else res(null)};go()})}
+const sampleP=use('sample').then(x=>(sample=x));
+use('tts').then(x=>{tts=x});
+use('dictation').then(x=>{dict=x;setupDict()});
+Promise.all([use('db'),use('user')]).then(async([d,u])=>{if(!d||!u)return;try{uid=await u.id();if(!uid)return;db=d;watchBank();await loadDb()}catch(e){}});
+
+function fbSpeak(t){try{const s=window.speechSynthesis;if(!s)return;s.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='en-AU';u.rate=set.rate;const vs=s.getVoices();const v=vs.find(v=>/en[-_]AU/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang));if(v)u.voice=v;s.speak(u)}catch(e){}}
+let ttsLang='en-AU';
+function speak(t){if(!t)return;if(tts){tts.speak(t,{language:ttsLang,rate:set.rate}).catch(e=>{const c=e&&e.code;if(c==='not_granted'){tts=null;fbSpeak(t)}else if(ttsLang!=='en'&&c!=='busy'&&c!=='rate_limited'&&c!=='viewer_stopped'){ttsLang='en';speak(t)}});return}fbSpeak(t)}
+function setupDict(){
+  if(!dict)return;
+  document.querySelectorAll('.mic').forEach(b=>b.hidden=false);
+  const join=(a,b)=>a.trim()&&b?a.trimEnd()+' '+b:(b||a);
+  const show=t=>{curTa.value=t;grow(curTa);curTa.scrollTop=curTa.scrollHeight;curTa.setSelectionRange&&curTa.setSelectionRange(t.length,t.length)};
+  dict.onPartial(({text})=>{if(!curTa||dictOff)return;if(dictBase===null)dictBase=curTa.value;show(join(dictBase,text||''))});
+  dict.onFinal(({text})=>{if(!curTa||dictOff||!text)return;if(dictBase===null)dictBase=curTa.value;dictBase=join(dictBase,text);show(dictBase)});
+  dict.onState(({state})=>{listening=state==='listening';if(listening){if(curTa&&dictBase===null)dictBase=curTa.value;if(curTa&&!curTa.value)curTa.placeholder='Je t\'écoute…'}else{dictBase=null;dictOff=false}document.querySelectorAll('.mic').forEach(b=>b.classList.toggle('rec',listening));if(!listening)document.querySelectorAll('.chat textarea').forEach(t=>t.placeholder=PH)});
+}
+const grow=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,140)+'px'};
+const PH='Réponds en anglais…';
+function parse(t){if(!t)return null;const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)return null;try{return JSON.parse(t.slice(a,b+1))}catch(e){return null}}
+async function ask(msgs){if(!sample)await sampleP;if(!sample)throw{code:'none'};const r=await sample(msgs,{cache:false});const o=parse(r.text);if(!o)throw{code:'format'};return o}
+function errText(e){const c=e&&e.code;if(c==='nokey')return 'Ajoute ta clé API dans Progrès → Clé API Claude pour que Mate te réponde.';if(c==='badkey')return 'Ta clé API est refusée : vérifie-la dans Progrès.';if(c==='credit')return 'Plus de crédit sur ton compte API : recharge-le sur console.anthropic.com.';if(c==='offline')return 'Pas de connexion internet : Mate a besoin du réseau pour répondre.';if(c==='busy')return 'Le service est surchargé : réessaie dans un instant.';if(c==='refusal')return 'Mate n\'a pas pu répondre à ce message. Reformule-le.';if(c==='none'||c==='not_granted')return 'Mate n\'arrive pas à se connecter. Réessaie.';if(c==='rate_limited')return 'Trop de messages d\'un coup : attends une minute puis réessaie.';return 'La réponse n\'est pas arrivée. Réessaie.'}
+
+/* ---------- prompts ---------- */
+const LEVEL='Morgan is French. His English level: A2 speaking, B1 writing. He leaves for a Working Holiday in Australia in February 2027 and wants to become fluent, learn useful vocabulary and pass job interviews.';
+const FORMAT=iv=>`Return ONLY a JSON object, nothing else:
+{"reply":"your message in English","reply_fr":"French translation of your message","correction":null or {"better":"his whole last message rewritten in natural, correct spoken English, keeping his meaning and keeping it simple","tip_fr":"one short sentence in French on his main mistake"},"words":[{"en":"useful word or phrase","fr":"French translation"}]${iv?',"done":false':''}}
+- Be a strict teacher: correct EVERY mistake in his last message (grammar, tense, word choice, word order, missing words, unnatural phrasing), even small ones. Do not let mistakes pass to be nice. "correction" is null ONLY when his last message was 100% correct and natural, or when he has not written yet.
+- "words": 0 to 3 useful items from your reply or from the correction that an A2 learner probably does not know. No basic words.`;
+const SCN=[
+ {id:'small',t:'Small talk à l\'auberge',d:'Rencontrer un backpacker',en:'meeting a new person at a backpackers hostel in Sydney',r:'another backpacker, a friendly Aussie'},
+ {id:'cafe',t:'Commander au café',d:'Petit-déj et flat white',en:'ordering breakfast and a coffee at a café in Melbourne',r:'the barista'},
+ {id:'tfn',t:'Banque et TFN',d:'Ouvrir un compte, numéro fiscal',en:'opening a bank account and asking how to get a Tax File Number',r:'a bank employee'},
+ {id:'room',t:'Chercher une coloc',d:'Appeler pour une chambre',en:'a phone call about a room for rent in a share house',r:'the person renting the room'},
+ {id:'farm',t:'Appeler une ferme',d:'Demander du travail',en:'a phone call to a farm to ask for fruit-picking work',r:'the farm manager'},
+ {id:'doc',t:'À la pharmacie',d:'Expliquer un petit souci',en:'at a pharmacy, explaining a small health problem',r:'the pharmacist'},
+ {id:'bbq',t:'Barbecue entre collègues',d:'Discuter le week-end',en:'a weekend barbecue with Australian coworkers',r:'an Australian coworker'},
+ {id:'free',t:'Discussion libre',d:'Ta vie, tes projets',en:'a free conversation about Morgan\'s life, his plans and Australia',r:'a friendly Aussie mate'}];
+const JOBS=[
+ {id:'agency',t:'Appel d\'agence d\'intérim',d:'Présélection au téléphone, en mode appel',en:'a labour-hire agency phone screening call',call:true,n:7},
+ {id:'farm',t:'Cueillette, ferme',d:'Fruit picking, farm hand',en:'fruit picker and farm hand'},
+ {id:'hospo',t:'Serveur, bar',d:'Pub, restaurant',en:'waiter or bartender in a pub'},
+ {id:'barista',t:'Barista, café',d:'Café all-rounder',en:'barista and café all-rounder'},
+ {id:'build',t:'Manœuvre de chantier',d:'Construction labourer',en:'construction labourer'},
+ {id:'mine',t:'Mine, débutant',d:'FIFO, utility worker',en:'entry-level mining job (FIFO utility worker or trade assistant)'},
+ {id:'handy',t:'Homme à tout faire',d:'Maintenance, bricolage',en:'handyman and maintenance worker'},
+ {id:'clean',t:'Ménage, hôtel',d:'Housekeeping',en:'housekeeper and cleaner in a hotel'},
+ {id:'ware',t:'Entrepôt',d:'Picker, packer',en:'warehouse picker and packer'}];
+const NQ=6;
+function sys(mode,sc){
+  if(mode==='parler')return `You are "Mate", a friendly Australian English conversation partner. ${LEVEL}
+Role-play: ${sc.en}. You play ${sc.r}. Stay in the scene.
+Use simple, natural spoken English for an A2-B1 learner: short sentences, common words, at most 3 short sentences per turn. Always end with ONE easy question so he keeps talking. Speak like a real Australian: use common Aussie expressions often (arvo, heaps, no worries, reckon, keen, mate, how are you going...) when they fit, with the meaning clear from context.
+If he writes in French or is stuck, give him the English words gently, then carry on.
+${FORMAT(false)}`;
+  if(sc.call)return `You are a recruiter from an Australian labour-hire agency calling Morgan on the phone after he applied online for casual work (warehouse, construction or farm). ${LEVEL}
+This is a realistic, quick phone screening. Start like a real call: greet him, say your first name and the agency, check it is a good time. Then one question at a time, the real screening questions: ask him to spell his full name and his email address, his visa and how long he can work, when he can start, where he is based and whether he has transport, his experience with physical work, his tickets (White Card, forklift licence) and safety boots, his availability for early starts and weekends. Talk like an Australian on the phone: fast-ish, casual, some Aussie words, but still clear for an A2-B1 learner. React in a few words, then ask the next question.
+Ask ${sc.n} questions in total. After his answer to question ${sc.n}, explain the next step (for example an induction, a drug and alcohol test or a call back), say goodbye and set "done": true. Otherwise "done": false.
+${FORMAT(true)}`;
+  return `You are a recruiter in Australia interviewing Morgan for this job: ${sc.en}. ${LEVEL}
+Run a realistic but friendly interview for a working-holiday job: one question at a time, the questions really asked in Australia for this job (experience, availability and start date, visa and how long he can stay, physical work, teamwork, safety, certificates such as RSA or White Card when relevant, why Australia, does he have questions). React to his answer in one short sentence, then ask the next question. Clear, simple English (A2-B1) with a natural Australian style.
+Ask ${NQ} questions in total. After his answer to question ${NQ}, thank him, end the interview and set "done": true. Otherwise "done": false.
+${FORMAT(true)}`;
+}
+
+/* ---------- conversation (Parler et Entretien) ---------- */
+function Chat(mode){
+  const v=$('#v-'+mode),iv=mode==='entretien',list=iv?JOBS:SCN;
+  v.innerHTML=`<div class="pick wrap"><h2>${iv?'Choisis le poste':'Choisis une situation'}</h2>
+    <p class="sub">${iv?`Un recruteur australien te pose ${NQ} questions, une par une. À la fin, tu as un bilan avec les réponses à retenir.`:'Mate joue l\'autre personne. Réponds en anglais comme tu peux : il corrige tes phrases et te donne les mots utiles.'}</p>
+    ${localStorage.getItem('mate.apiKey')?'':'<p class="note nokey">Pour que Mate te réponde, ajoute ta clé API dans <a href="#progres">Progrès</a>.</p>'}<div class="grid">${list.map(s=>`<button class="sc" data-id="${s.id}"><b>${esc(s.t)}</b><span>${esc(s.d)}</span></button>`).join('')}</div></div>
+    <div class="ctop" hidden><div><b class="sct"></b><small class="cnt"></small></div><div class="tbtns"><button class="ghost callb" aria-pressed="false" title="Mode appel : tu écoutes sans lire, comme au téléphone"><span class="lg">Mode </span>appel</button>${iv?'':'<button class="ghost endb" title="Tes 3 fautes principales et les phrases à garder">Bilan</button>'}<button class="ghost newb">Changer</button></div></div>
+    <div class="log" aria-live="polite" hidden></div>
+    <form class="comp" hidden><div class="ideas"></div><div class="row">
+      <button type="button" class="ib hint" title="Des idées pour répondre">Aide</button>
+      <textarea rows="1" placeholder="${PH}"></textarea>
+      <button type="button" class="ib mic" hidden aria-label="Dicter">${IC.mic}</button>
+      <button class="ib send" aria-label="Envoyer">${IC.send}</button></div></form>`;
+  const pick=v.querySelector('.pick'),top=v.querySelector('.ctop'),log=v.querySelector('.log'),form=v.querySelector('.comp'),ta=v.querySelector('textarea'),ideas=v.querySelector('.ideas');
+  let st=null;
+  const down=()=>{log.scrollTop=log.scrollHeight};
+  const busy=b=>{st.busy=b;form.querySelectorAll('button').forEach(x=>x.disabled=b)};
+  function wordsHTML(ws){return (ws||[]).filter(w=>w&&w.en).map((w,i)=>`<button class="chip" data-w="${i}">+ ${esc(w.en)} · ${esc(w.fr)}</button>`).join('')}
+  function bindWords(el,ws){el.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const w=ws[+b.dataset.w];addCard(w.en,w.fr||'');b.classList.add('ok');b.textContent='Ajouté : '+w.en})}
+  function addBot(o){
+    const el=document.createElement('div');el.className='msg bot';
+    const hid=st.call;
+    el.innerHTML=`<div class="bub">${hid?'<p class="callhid">Message vocal : écoute et réponds</p>':''}<p class="en"${hid?' hidden':''}>${esc(o.reply)}</p><p class="fr" hidden>${esc(o.reply_fr||'')}</p></div><div class="acts"><button class="mini say">${IC.spk}${hid?'Réécouter':'Écouter'}</button>${hid?'<button class="mini show">Voir le texte</button>':''}${o.reply_fr?'<button class="mini tr">Traduire</button>':''}${wordsHTML(o.words)}</div>`;
+    el.querySelector('.say').onclick=()=>speak(o.reply);
+    const sh=el.querySelector('.show');if(sh)sh.onclick=()=>{el.querySelector('.en').hidden=false;const c=el.querySelector('.callhid');if(c)c.remove();sh.remove()};
+    const tr=el.querySelector('.tr');if(tr)tr.onclick=()=>{const f=el.querySelector('.fr');f.hidden=!f.hidden;tr.textContent=f.hidden?'Traduire':'Masquer'};
+    bindWords(el,o.words||[]);log.append(el);down();
+  }
+  function addMe(t){const el=document.createElement('div');el.className='msg me';el.innerHTML=`<div class="bub"><p>${esc(t)}</p></div>`;log.append(el);down();return el}
+  function addCor(el,c){const d=document.createElement('div');d.className='cor';d.innerHTML=`<span>Plus naturel</span><p>${esc(c.better)}</p>${c.tip_fr?`<small>${esc(c.tip_fr)}</small>`:''}<div class="acts"><button class="mini">${IC.spk}Écouter</button></div>`;d.querySelector('button').onclick=()=>speak(c.better);el.append(d)}
+  function start(id){
+    const sc=list.find(s=>s.id===id);st={sc,hist:[],q:0,n:sc.n||NQ,done:false,busy:false,last:'',call:!!sc.call};setCall(st.call);
+    pick.hidden=true;top.hidden=log.hidden=form.hidden=false;log.innerHTML='';ideas.innerHTML='';
+    v.querySelector('.sct').textContent=sc.t;v.dataset.on='1';inchat();count();turn(null);
+  }
+  function count(){v.querySelector('.cnt').textContent=iv?(st.done?'Entretien terminé':`Question ${Math.max(1,st.q)} sur ${st.n}`):st.sc.d}
+  async function turn(me){
+    busy(true);const dots=document.createElement('div');dots.className='msg bot';dots.innerHTML='<div class="bub dots"><i></i><i></i><i></i></div>';log.append(dots);down();
+    try{
+      const msgs=[{role:'user',content:sys(mode,st.sc)+'\n\nStart now with your first message.'}].concat(st.hist);
+      const o=await ask(msgs);if(!o.reply)throw{code:'format'};
+      dots.remove();
+      if(me&&o.correction&&o.correction.better)addCor(me,o.correction);
+      st.hist.push({role:'assistant',content:JSON.stringify(o)});st.last=o.reply;addBot(o);
+      if(set.auto||st.call)speak(o.reply);
+      if(iv){if(o.done||st.q>=st.n){st.done=true;form.hidden=true;finish()}else st.q++;count()}
+    }catch(e){dots.innerHTML=`<p class="err">${esc(errText(e))}</p><button class="mini">Réessayer</button>`;dots.querySelector('button').onclick=()=>{dots.remove();turn(me)}}
+    busy(false);down();
+  }
+  function finish(){const b=document.createElement('div');b.className='msg';b.innerHTML='<button class="pbtn">Voir mon bilan</button>';b.querySelector('button').onclick=()=>{b.remove();report()};log.append(b);down()}
+  async function report(){
+    const dots=document.createElement('div');dots.className='msg bot';dots.innerHTML='<div class="bub dots"><i></i><i></i><i></i></div>';log.append(dots);down();
+    const tr=st.hist.map(m=>m.role==='user'?'M: '+m.content:'R: '+((parse(m.content)||{}).reply||'')).join('\n');
+    try{
+      const o=await ask([{role:'user',content:`You are an English coach. Here is a job interview for "${st.sc.en}" between a recruiter (R) and Morgan (M), a French learner (A2 speaking, B1 writing):\n${tr}\n\nGive feedback in French, kind and concrete. Return ONLY JSON:\n{"score":1 to 5 (how likely he gets this job with this English),"verdict_fr":"one sentence","strengths_fr":["",""],"improve_fr":["","",""],"model_answers":[{"q":"the question in English","a":"a better simple answer he can learn by heart, A2-B1, 2 or 3 sentences, true to what he said"}],"words":[{"en":"","fr":""}]}\nGive 3 model_answers (the most important questions) and 5 useful phrases in words.`}]);
+      dots.remove();const s=Math.max(1,Math.min(5,Math.round(+o.score||3)));
+      const el=document.createElement('div');el.className='report';
+      el.innerHTML=`<h3>Ton bilan</h3><div class="stars" aria-label="${s} sur 5">${'★'.repeat(s)}${'☆'.repeat(5-s)}</div><p>${esc(o.verdict_fr)}</p>
+        <h4>Ce qui marche</h4><ul>${(o.strengths_fr||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+        <h4>À travailler</h4><ul>${(o.improve_fr||[]).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
+        <h4>Réponses à apprendre</h4>${(o.model_answers||[]).map((m,i)=>`<div class="qa"><b>${esc(m.q)}</b><p>${esc(m.a)}</p><div class="acts"><button class="mini" data-a="${i}">${IC.spk}Écouter</button><button class="chip" data-c="${i}">+ Garder en carte</button></div></div>`).join('')}
+        <h4>Expressions utiles</h4><div class="acts">${wordsHTML(o.words)}</div>
+        <div class="acts" style="margin-top:14px"><button class="pbtn again">Refaire un entretien</button></div>`;
+      el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>speak(o.model_answers[+b.dataset.a].a));
+      el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const m=o.model_answers[+b.dataset.c];addCard(m.a,'Réponse à : '+m.q);b.classList.add('ok');b.textContent='Ajouté'});
+      bindWords(el,o.words||[]);el.querySelector('.again').onclick=reset;
+      log.append(el);down();
+      stats.interviews.unshift({id:Date.now(),date:today(),job:st.sc.t,score:s,verdict:String(o.verdict_fr||'')});stats.interviews=stats.interviews.slice(0,30);act('iv');renderProg();
+    }catch(e){dots.innerHTML=`<p class="err">${esc(errText(e))}</p><button class="mini">Réessayer</button>`;dots.querySelector('button').onclick=()=>{dots.remove();report()}}
+  }
+  async function hint(){
+    if(st.busy||!st.last)return;ideas.innerHTML='<span class="sub" style="margin:0">Je cherche des idées…</span>';
+    try{const o=await ask([{role:'user',content:`Morgan is a French English learner (A2 speaking). Situation: ${st.sc.en}. He must answer this: "${st.last}"\nGive him 3 short, different ways to start his answer, in simple spoken English (A2-B1), with French. Return ONLY JSON: {"ideas":[{"en":"","fr":""}]}`}]);
+      ideas.innerHTML=(o.ideas||[]).map((x,i)=>`<button type="button" class="chip" data-i="${i}">${esc(x.en)} <small>· ${esc(x.fr)}</small></button>`).join('');
+      ideas.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{ta.value=o.ideas[+b.dataset.i].en+' ';grow(ta);ta.focus();ideas.innerHTML=''});
+    }catch(e){ideas.innerHTML=`<span class="err">${esc(errText(e))}</span>`}
+  }
+  function send(){if(!st||st.busy||st.done)return;const t=ta.value.trim();if(!t)return;if(listening&&dict){dictOff=true;dict.stop().catch(()=>{})}ta.value='';grow(ta);ideas.innerHTML='';const me=addMe(t);st.hist.push({role:'user',content:t});act('msgs');turn(me)}
+  function reset(){st=null;delete v.dataset.on;inchat();pick.hidden=false;top.hidden=log.hidden=form.hidden=true;v.scrollTop=0}
+  const callb=v.querySelector('.callb');
+  function setCall(on){callb.setAttribute('aria-pressed',on?'true':'false');callb.innerHTML='<span class="lg">Mode </span>appel'+(on?' ✓':'')}
+  callb.onclick=()=>{if(!st)return;st.call=!st.call;setCall(st.call)};
+  async function sessionReport(){
+    if(!st||st.busy)return;
+    const mine=st.hist.filter(m=>m.role==='user');
+    if(mine.length<2){const n=document.createElement('p');n.className='sub';n.textContent='Échange au moins 2 messages avant de demander ton bilan.';log.append(n);down();setTimeout(()=>n.remove(),4000);return}
+    busy(true);const dots=document.createElement('div');dots.className='msg bot';dots.innerHTML='<div class="bub dots"><i></i><i></i><i></i></div>';log.append(dots);down();
+    const tr=st.hist.map(m=>m.role==='user'?'M: '+m.content:'Mate: '+((parse(m.content)||{}).reply||'')).join('\n');
+    try{
+      const o=await ask([{role:'user',content:`You are a strict but kind English teacher. Here is a practice conversation ("${st.sc.en}") between Mate and Morgan (M), a French learner (A2 speaking, B1 writing):\n${tr}\n\nFind his 3 most important and most frequent mistakes. Return ONLY JSON, explanations in French:\n{"mistakes":[{"wrong":"what he said","right":"correct natural version","why_fr":"short explanation in French"}],"phrases":[{"en":"useful natural phrase for this situation","fr":"French"}],"next_fr":"one sentence in French: what to practise next time"}\nGive exactly 3 mistakes (fewer only if he made fewer) and 5 phrases.`}]);
+      dots.remove();
+      const el=document.createElement('div');el.className='report';
+      el.innerHTML=`<h3>Bilan de la séance</h3>
+        <h4>Tes 3 fautes à corriger</h4>${(o.mistakes||[]).map((m,i)=>`<div class="qa"><p style="text-decoration:line-through;opacity:.7">${esc(m.wrong)}</p><b>${esc(m.right)}</b><p>${esc(m.why_fr)}</p><div class="acts"><button class="mini" data-a="${i}">${IC.spk}Écouter</button><button class="chip" data-c="${i}">+ Garder en carte</button></div></div>`).join('')||'<p>Rien à signaler, bravo.</p>'}
+        <h4>Phrases à garder</h4><div class="acts">${wordsHTML(o.phrases)}</div>
+        ${o.next_fr?`<h4>La prochaine fois</h4><p>${esc(o.next_fr)}</p>`:''}`;
+      el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>speak(o.mistakes[+b.dataset.a].right));
+      el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const m=o.mistakes[+b.dataset.c];addCard(m.right,'Correction de : '+m.wrong);b.classList.add('ok');b.textContent='Ajouté'});
+      bindWords(el,o.phrases||[]);log.append(el);act();
+    }catch(e){dots.innerHTML=`<p class="err">${esc(errText(e))}</p>`}
+    busy(false);down();
+  }
+  const endb=v.querySelector('.endb');if(endb)endb.onclick=sessionReport;
+  v.querySelectorAll('.sc').forEach(b=>b.onclick=()=>start(b.dataset.id));
+  v.querySelector('.newb').onclick=reset;
+  v.querySelector('.hint').onclick=hint;
+  form.onsubmit=e=>{e.preventDefault();send()};
+  ta.oninput=()=>grow(ta);
+  ta.onfocus=()=>{curTa=ta};
+  ta.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();send()}};
+  v.querySelector('.mic').onclick=()=>{if(!dict)return;curTa=ta;if(listening){dict.stop().catch(()=>{});return}dict.start().catch(e=>{if(e&&e.code==='not_granted'){dict=null;document.querySelectorAll('.mic').forEach(b=>b.hidden=true)}})};
+}
+Chat('parler');Chat('entretien');
+
+/* ---------- vocabulaire ---------- */
+const IV=[0,1,3,7,14,30,60];
+const PACK=[['How are you going?','Comment ça va ? (salut australien)'],['No worries','Pas de souci'],['arvo','après-midi (argot)'],['heaps','beaucoup'],['I reckon','je pense que'],['Fair enough','C\'est logique, d\'accord'],['brekkie','petit-déjeuner'],['servo','station-service'],['ute','pick-up'],['Could you say that again, please?','Pouvez-vous répéter, s\'il vous plaît ?'],['Could you speak a bit slower?','Pouvez-vous parler un peu plus lentement ?'],['What does that mean?','Qu\'est-ce que ça veut dire ?'],['shift','service, poste de travail'],['roster','planning des horaires'],['hourly rate','taux horaire'],['payslip','fiche de paie'],['casual job','job temporaire, à l\'heure'],['Tax File Number (TFN)','numéro fiscal australien'],['superannuation (super)','retraite complémentaire'],['resume','CV'],['reference','référence (ancien employeur)'],['availability','disponibilité'],['I can start straight away','Je peux commencer tout de suite'],['I\'m a quick learner','J\'apprends vite'],['hard-working','travailleur'],['reliable','fiable'],['I get along well with people','Je m\'entends bien avec les gens'],['I\'m on a working holiday visa','Je suis en visa vacances-travail'],['White Card','carte de sécurité pour les chantiers'],['RSA (Responsible Service of Alcohol)','certificat pour servir de l\'alcool'],['forklift licence','permis cariste'],['PPE (safety gear)','équipement de protection'],['drug and alcohol test','dépistage drogue et alcool'],['FIFO (fly-in fly-out)','travail loin, logé sur site, aller-retour en avion'],['paid per bin','payé au bac (cueillette)'],['accommodation','logement'],['bond','caution (location)'],['rent per week','loyer à la semaine'],['share house','colocation'],['I\'d like to apply for the job','Je voudrais postuler pour le poste']];
+const PACK_TEL=[['Hi, this is Morgan speaking.','Allô, c\'est Morgan.'],['Sorry, who\'s calling, please?','Pardon, qui est à l\'appareil ?'],['Sorry, I didn\'t catch that.','Pardon, je n\'ai pas compris.'],['Could you repeat that, please?','Pouvez-vous répéter, s\'il vous plaît ?'],['Could you spell that for me?','Pouvez-vous l\'épeler ?'],['My name is Morgan, M-O-R-G-A-N.','Je m\'appelle Morgan, M-O-R-G-A-N.'],['My email is ... at gmail dot com.','Mon e-mail est ... arobase gmail point com.'],['Is now a good time?','C\'est un bon moment ?'],['Yes, now is fine.','Oui, c\'est bon maintenant.'],['Can I call you back in five minutes?','Je peux vous rappeler dans 5 minutes ?'],['The line is breaking up.','Ça coupe.'],['I\'m on a working holiday visa, valid for twelve months.','J\'ai un visa vacances-travail valable 12 mois.'],['I can start straight away / this Monday.','Je peux commencer tout de suite / ce lundi.'],['I\'m available seven days a week.','Je suis dispo 7 jours sur 7.'],['I\'m happy to do early starts and weekends.','Je veux bien commencer tôt et bosser le week-end.'],['I\'ve got my own car.','J\'ai ma propre voiture.'],['I don\'t have transport yet, but I can get there by bus.','Je n\'ai pas encore de véhicule, mais je peux venir en bus.'],['I\'ve got my White Card and steel-capped boots.','J\'ai ma White Card et des chaussures de sécurité.'],['I\'m used to physical work.','J\'ai l\'habitude du travail physique.'],['I worked in a fish farm in France.','J\'ai travaillé dans une pisciculture en France.'],['I worked as a waiter on weekends.','J\'ai été serveur le week-end.'],['I\'m good with my hands, I can fix most things.','Je suis bricoleur, je répare un peu tout.'],['I\'m reliable and I always turn up on time.','Je suis fiable et toujours à l\'heure.'],['I can work in a team and I follow instructions.','Je sais travailler en équipe et suivre les consignes.'],['What\'s the hourly rate?','Quel est le taux horaire ?'],['How many hours a week?','Combien d\'heures par semaine ?'],['When and how do you pay?','Quand et comment vous payez ?'],['Is the trial shift paid?','L\'essai est-il payé ?'],['What time should I be there?','À quelle heure dois-je être là ?'],['What should I bring?','Qu\'est-ce que je dois apporter ?'],['Thanks for calling, have a good one!','Merci de votre appel, bonne journée !']];
+const PACK_AUS=[['crook','malade'],['knock off','finir le boulot'],['smoko','pause café, pause clope'],['tradie','artisan (plombier, électricien…)'],['hard yakka','travail dur'],['flat out','débordé, à fond'],['keen','partant, motivé'],['reckon','penser, croire'],['stoked','super content'],['bloke','gars, mec'],['heaps good','vraiment bien'],['too easy','pas de problème'],['she\'ll be right','ça va aller'],['sweet as','parfait, nickel'],['fair dinkum','vrai, authentique'],['have a go','essayer'],['chuck a sickie','se faire porter pâle'],['bottle-o','magasin d\'alcool'],['maccas','McDonald\'s'],['esky','glacière'],['thongs','tongs'],['sunnies','lunettes de soleil'],['rego','immatriculation (voiture)'],['g\'day','salut'],['mate','pote (s\'utilise avec tout le monde)'],['cheers','merci, à la vôtre'],['ta','merci (familier)'],['avo','avocat (fruit)'],['barbie','barbecue'],['Behind!','Derrière ! (en cuisine, pour signaler qu\'on passe)']];
+const PACKS=[{id:'pack',t:'Australie, les bases',items:PACK},{id:'tel',t:'Téléphone et entretiens',items:PACK_TEL},{id:'aus',t:'Argot australien',items:PACK_AUS}];
+let rev={q:[],i:0,shown:false};
+function addCard(en,fr){en=String(en||'').trim();if(!en)return false;if(cards.some(c=>c.en.toLowerCase()===en.toLowerCase()))return false;
+  const c={id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,7),en,fr:String(fr||'').trim(),box:0,due:today(),added:today()};cards.push(c);saveCard(c);buildRev();renderVocab();renderProg();return true}
+function buildRev(){const t=today();rev={q:cards.filter(c=>c.due<=t).sort(()=>Math.random()-.5),i:0,shown:false}}
+function grade(ok){const c=rev.q[rev.i];if(!c)return;if(ok){c.box=Math.min(c.box+1,6);c.due=addDays(today(),IV[c.box])}else{c.box=0;c.due=today();rev.q.push(c)}saveCard(c);act('cards');rev.i++;rev.shown=false;renderVocab();renderProg()}
+function renderRev(){
+  const el=$('#rev'),c=rev.q[rev.i],left=rev.q.length-rev.i;
+  if(!c){el.innerHTML=`<small>Révision du jour</small><div class="q">${cards.length?'C\'est bon pour aujourd\'hui.':'Ton paquet est vide.'}</div><div><small>${cards.length?'Reviens demain : les mots reviennent au bon moment.':'Ajoute le pack « Australie » ou les mots que Mate te propose pendant les conversations.'}</small></div>`;return}
+  el.innerHTML=`<small>Encore ${left} carte(s) aujourd'hui · Comment dit-on en anglais ?</small><div><div class="q">${esc(c.fr||'(sans traduction)')}</div>${rev.shown?`<div class="a">${esc(c.en)}</div>`:''}</div>
+   <div class="btns">${rev.shown?`<button class="no" data-g="0">Raté</button><button data-g="1">Je savais</button><button class="sayb">Écouter</button>`:'<button class="show">Voir la réponse</button>'}</div>`;
+  const s=el.querySelector('.show');if(s)s.onclick=()=>{rev.shown=true;renderRev();speak(c.en)};
+  el.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>grade(b.dataset.g==='1'));
+  const sb=el.querySelector('.sayb');if(sb)sb.onclick=()=>speak(c.en);
+}
+function renderVocab(){
+  renderRev();
+  $('#dCount').textContent=`Ton paquet (${cards.length} mot${cards.length>1?'s':''})`;
+  $('#packs').innerHTML=PACKS.map(p=>{const left=p.items.filter(x=>!cards.some(c=>c.en.toLowerCase()===x[0].toLowerCase())).length;return left?`<button class="ghost" data-p="${p.id}">+ Pack « ${esc(p.t)} » (${left} phrases)</button>`:''}).join('');
+  $('#packs').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=PACKS.find(x=>x.id===b.dataset.p);let n=0;for(const x of p.items)if(addCard(x[0],x[1]))n++;const m=$('#aMsg');m.hidden=false;m.style.color='var(--teal)';m.textContent=n+' phrases ajoutées. Commence la révision juste au-dessus.'});
+  const f=$('#vSearch').value.trim().toLowerCase();
+  const items=cards.filter(c=>!f||c.en.toLowerCase().includes(f)||c.fr.toLowerCase().includes(f)).slice().reverse();
+  $('#vList').innerHTML=items.length?items.map(c=>`<li><div><b>${esc(c.en)}</b><span>${esc(c.fr)}</span></div><span class="lvl" title="Niveau ${c.box} sur 6">${[1,2,3,4,5,6].map(n=>`<i class="${c.box>=n?'f':''}"></i>`).join('')}</span><button class="icon" data-s="${c.id}" aria-label="Écouter">${IC.spk}</button><button class="icon" data-d="${c.id}" aria-label="Supprimer">${IC.del}</button></li>`).join(''):`<li class="empty">${f?'Aucun mot trouvé.':'Aucun mot pour l\'instant.'}</li>`;
+  $('#vList').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{const c=cards.find(x=>x.id===b.dataset.s);if(c)speak(c.en)});
+  $('#vList').querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{
+    if(!b.classList.contains('warn')){b.classList.add('warn');b.textContent='Supprimer ?';setTimeout(()=>{if(b.isConnected){b.classList.remove('warn');b.innerHTML=IC.del}},3000);return}
+    const id=b.dataset.d;cards=cards.filter(c=>c.id!==id);LS.set('cards',cards);if(db)cardsCol().doc(id).delete().catch(()=>{});rev.q=rev.q.filter((c,i)=>i<rev.i||c.id!==id);renderVocab();renderProg()});
+  renderBank();
+}
+$('#vSearch').oninput=renderVocab;
+
+/* ---------- banque australienne (base partagée, remplie par Claude) ---------- */
+let bank=[],bankCat='all',bankLimit=40;
+function watchBank(){try{db.collection('bank').onSnapshot(qs=>{bank=qs.docs.map(s=>Object.assign({id:s.id},s.data())).filter(b=>b.en);renderBank()},()=>{})}catch(e){}}
+const inDeck=b=>cards.some(c=>c.en.toLowerCase()===String(b.en).toLowerCase());
+function renderBank(){
+  const cats=[...new Set(bank.map(b=>b.cat).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));
+  $('#bCount').textContent=bank.length?`Banque australienne (${bank.length})`:'Banque australienne';
+  if(!bank.length){$('#bNote').textContent='La banque se charge…';$('#bCats').innerHTML='';$('#bList').innerHTML='';$('#bAll').hidden=true;return}
+  $('#bNote').textContent='L\'argot et les expressions d\'Australie, triés par thème. Touche + pour ajouter un mot à tes cartes.';
+  $('#bCats').innerHTML=['all',...cats].map(c=>`<button class="chip${c===bankCat?' ok':''}" data-c="${esc(c)}">${c==='all'?'Tout':esc(c)} (${c==='all'?bank.length:bank.filter(b=>b.cat===c).length})</button>`).join('');
+  $('#bCats').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{bankCat=b.dataset.c;bankLimit=40;renderBank()});
+  const f=$('#bSearch').value.trim().toLowerCase();
+  const items=bank.filter(b=>(bankCat==='all'||b.cat===bankCat)&&(!f||(b.en+' '+(b.fr||'')).toLowerCase().includes(f))).sort((a,b)=>String(a.en).localeCompare(String(b.en)));
+  const todo=items.filter(b=>!inDeck(b));
+  $('#bAll').hidden=!todo.length;$('#bAll').textContent=`Tout ajouter (${todo.length})`;
+  $('#bAll').onclick=()=>{let n=0;for(const b of todo)if(addCard(b.en,b.fr))n++;const m=$('#aMsg');m.hidden=false;m.style.color='var(--teal)';m.textContent=n+' expressions ajoutées à tes cartes.';renderBank()};
+  $('#bList').innerHTML=items.length?items.slice(0,bankLimit).map((b,i)=>`<li><div><b>${esc(b.en)}</b><span>${esc(b.fr)}</span>${b.ex?`<small class="ex">${esc(b.ex)}</small>`:''}</div><button class="icon" data-s="${i}" aria-label="Écouter">${IC.spk}</button>${inDeck(b)?'<span class="icon done" title="Déjà dans tes cartes">✓</span>':`<button class="icon add" data-a="${i}" aria-label="Ajouter à mes cartes">+</button>`}</li>`).join('')+(items.length>bankLimit?`<li><button class="ghost" id="bMore">Voir ${Math.min(40,items.length-bankLimit)} de plus</button></li>`:''):'<li class="empty">Rien trouvé.</li>';
+  $('#bList').querySelectorAll('[data-s]').forEach(x=>x.onclick=()=>{const b=items[+x.dataset.s];speak(b.ex||b.en)});
+  $('#bList').querySelectorAll('[data-a]').forEach(x=>x.onclick=()=>{const b=items[+x.dataset.a];addCard(b.en,b.fr);renderBank()});
+  const mo=$('#bMore');if(mo)mo.onclick=()=>{bankLimit+=40;renderBank()};
+}
+$('#bSearch').oninput=()=>{bankLimit=40;renderBank()};
+$('#addF').onsubmit=async e=>{e.preventDefault();
+  let en=$('#aEn').value.trim(),fr=$('#aFr').value.trim();const m=$('#aMsg');m.hidden=true;m.style.color='';
+  if(!en&&!fr)return;
+  if(!en||!fr){$('#aBtn').disabled=true;$('#aBtn').textContent='Traduction…';
+    try{const o=await ask([{role:'user',content:en?`Translate this English word or phrase into French, as used in everyday Australian English. If it is slang, say so briefly in brackets. Return ONLY JSON {"fr":"..."}: "${en}"`:`Translate this French word or phrase into natural everyday Australian English. Return ONLY JSON {"en":"..."}: "${fr}"`}]);
+      en=en||String(o.en||'').trim();fr=fr||String(o.fr||'').trim()}catch(err){m.hidden=false;m.textContent='Traduction impossible pour l\'instant : remplis les deux champs.'}
+    $('#aBtn').disabled=false;$('#aBtn').textContent='Ajouter';if(!en||!fr)return}
+  if(addCard(en,fr)){$('#aEn').value='';$('#aFr').value='';m.hidden=false;m.style.color='var(--teal)';m.textContent='Ajouté : '+en+' · '+fr}else{m.hidden=false;m.textContent='Ce mot est déjà dans ton paquet.'}
+};
+
+/* ---------- progrès ---------- */
+function streak(){let n=0,d=today();const has=k=>{const x=stats.days[k];return x&&(x.sec>0||x.msgs>0||x.cards>0)};if(!has(d))d=addDays(d,-1);while(has(d)){n++;d=addDays(d,-1)}return n}
+function renderHead(){$('#hStreak').textContent=streak()}
+function renderProg(){
+  const d=stats.days[today()]||{sec:0},min=Math.round(d.sec/60);
+  $('#kMin').textContent=min;$('#kGoal').style.width=Math.min(100,min/20*100)+'%';
+  $('#kStreak').textContent=streak();$('#kWords').textContent=cards.length;$('#kKnown').textContent=cards.filter(c=>c.box>=4).length;
+  const ks=[];for(let i=13;i>=0;i--)ks.push(addDays(today(),-i));
+  const ms=ks.map(k=>Math.round(((stats.days[k]||{}).sec||0)/60)),mx=Math.max(20,...ms);
+  $('#bars').innerHTML=ks.map((k,i)=>`<div class="${i===13?'t':''}" style="height:${ms[i]/mx*100}%" title="${k} : ${ms[i]} min"></div>`).join('');
+  const J=['D','L','M','M','J','V','S'];
+  $('#blab').innerHTML=ks.map(k=>{const [y,m,dd]=k.split('-').map(Number);return `<span>${J[new Date(y,m-1,dd).getDay()]}</span>`}).join('');
+  $('#ivList').innerHTML=stats.interviews.length?stats.interviews.map(i=>`<li><div><b>${esc(i.job)} · ${'★'.repeat(+i.score||0)}</b><span>${esc(i.date)} · ${esc(i.verdict)}</span></div></li>`).join(''):'<li class="empty">Pas encore d\'entretien. Lance-en un dans l\'onglet Entretien.</li>';
+  renderHead();
+}
+$('#sAuto').checked=set.auto;$('#sRate').value=set.rate;$('#sRateV').textContent=String(set.rate).replace('.',',');
+$('#sAuto').onchange=e=>{set.auto=e.target.checked;LS.set('set',set)};
+$('#sRate').oninput=e=>{set.rate=+e.target.value;$('#sRateV').textContent=String(set.rate).replace('.',',');LS.set('set',set)};
+$('#sKey').value=localStorage.getItem('mate.apiKey')||'';
+$('#sModel').value=localStorage.getItem('mate.model')||'claude-opus-5-5';
+$('#sModel').onchange=e=>localStorage.setItem('mate.model',e.target.value);
+$('#keyF').onsubmit=async e=>{e.preventDefault();const k=$('#sKey').value.trim(),m=$('#sKeyMsg');m.hidden=false;m.style.color='';
+  if(!k){localStorage.removeItem('mate.apiKey');m.textContent='Clé effacée.';return}
+  localStorage.setItem('mate.apiKey',k);$('#sKeyB').disabled=true;m.textContent='Je teste la clé…';
+  try{await ask([{role:'user',content:'Return ONLY this JSON: {"ok":true}'}]);m.style.color='var(--teal)';m.textContent='Clé enregistrée et testée : Mate est prêt.';document.querySelectorAll('.nokey').forEach(x=>x.remove())}
+  catch(err){m.textContent=errText(err)}
+  $('#sKeyB').disabled=false};
+$('#sExp').onclick=()=>{const blob=new Blob([JSON.stringify({app:'mate',version:1,date:today(),cards,stats,set},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mate-sauvegarde-'+today()+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('#sImp').onclick=()=>$('#sFile').click();
+$('#sFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const m=$('#sKeyMsg');m.hidden=false;m.style.color='';
+  try{const o=JSON.parse(await f.text());if(!o||o.app!=='mate')throw 0;let n=0;
+    for(const c of o.cards||[]){if(!c||!c.en)continue;const i=cards.findIndex(x=>x.id===c.id||x.en.toLowerCase()===String(c.en).toLowerCase());if(i<0){cards.push(c);n++}else if((c.box||0)>(cards[i].box||0))cards[i]=c}
+    LS.set('cards',cards);stats=mergeStats(stats,o.stats||{});saveStats();buildRev();renderVocab();renderProg();m.style.color='var(--teal)';m.textContent='Import terminé : '+n+' nouvelle(s) carte(s).'}
+  catch(err){m.textContent='Ce fichier n\'est pas une sauvegarde de Mate.'}};
+
+/* ---------- navigation ---------- */
+const VIEWS=['parler','entretien','vocab','progres'];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'parler';document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));if(v==='vocab'){buildRev();renderVocab()}if(v==='progres')renderProg();inchat()}
+function inchat(){const cur=document.querySelector('.view.on');document.body.classList.toggle('inchat',!!(cur&&cur.dataset.on))}
+if(window.visualViewport){let maxH=0;const kb=()=>{const h=visualViewport.height;maxH=Math.max(maxH,h);const on=h<maxH*0.75;if(on!==document.body.classList.contains('kbd')){document.body.classList.toggle('kbd',on);document.querySelectorAll('.view.on .log').forEach(l=>{l.scrollTop=l.scrollHeight})}};visualViewport.addEventListener('resize',kb);kb()}
+window.addEventListener('hashchange',route);
+buildRev();renderVocab();renderProg();route();
+fetch('bank.json').then(r=>r.json()).then(b=>{bank=b.filter(x=>x&&x.en);renderBank()}).catch(()=>{});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
